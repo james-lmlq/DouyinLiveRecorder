@@ -429,6 +429,74 @@ uv run main.py
 
 其中Linux系统请使用`python3 main.py` 运行。
 
+5.可选: 使用独立监听脚本实时导出 MP3
+
+如果你想继续让主程序只负责录制 `mp4`，同时在每个 `mp4` 文件落盘后尽快生成对应 `mp3`，可以额外启动一个 sidecar 脚本:
+
+- 主程序配置约定:
+  - `config/config.ini` 中将 `视频保存格式ts|mkv|flv|mp4|mp3音频|m4a音频` 设为 `mp4`
+  - 可以继续开启 `分段录制是否开启`
+  - 不依赖 `自定义脚本执行命令`
+- 监听脚本行为:
+  - 递归监听录制输出目录中的 `mp4`
+  - 启动时默认补转历史上缺失 `mp3` 的 `mp4`
+  - 检测到新的分段 `mp4` 写入完成后，会自动导出对应的 `mp3`
+  - `mp3` 输出到单独根目录，并保留和原下载目录一致的相对路径结构
+  - 不会删除原始 `mp4`
+
+macOS / Linux:
+
+```bash
+python3 tools/watch_mp4_to_mp3.py \
+  --watch-dir downloads \
+  --mp3-dir downloads_mp3
+```
+
+Windows:
+
+```bat
+python tools\watch_mp4_to_mp3.py --watch-dir downloads --mp3-dir downloads_mp3
+```
+
+如果你使用 uv:
+
+```bash
+uv run tools/watch_mp4_to_mp3.py --watch-dir downloads --mp3-dir downloads_mp3
+```
+
+常用参数:
+
+- `--watch-dir`: 主程序录制输出根目录, 默认是项目下的 `downloads`
+- `--mp3-dir`: `mp3` 输出根目录, 默认是项目下的 `downloads_mp3`
+- `--poll-interval`: 轮询间隔秒数, 默认 `5`
+- `--stable-polls`: 文件连续稳定轮询次数, 默认 `2`
+- `--ffmpeg-bin`: 自定义 ffmpeg 路径, 默认 `ffmpeg`
+- `--bitrate`: 导出 `mp3` 码率, 默认 `320k`
+- `--backfill` / `--no-backfill`: 是否在启动时补转历史文件, 默认开启
+
+例如:
+
+```bash
+python3 tools/watch_mp4_to_mp3.py \
+  --watch-dir downloads \
+  --mp3-dir downloads_mp3 \
+  --poll-interval 3 \
+  --stable-polls 2 \
+  --bitrate 320k
+```
+
+输出路径示例:
+
+- 输入: `downloads/主播A/2026-03-23/live_001.mp4`
+- 输出: `downloads_mp3/主播A/2026-03-23/live_001.mp3`
+
+注意:
+
+- `--mp3-dir` 不要放在 `--watch-dir` 里面
+- 脚本依赖系统中的 `ffmpeg`
+- 监听脚本可以和主录制程序同时运行, 按 `Ctrl+C` 可安全退出
+- 分段录制场景下, 每个已完成的 `mp4` 分段都会生成一个对应的 `mp3`
+
 &emsp;
 ## 🐋容器运行
 
@@ -443,6 +511,17 @@ docker-compose up
 ```
 
 可选 `-d` 在后台运行。
+
+当前仓库的 `docker-compose.yaml` 已同时包含两个服务:
+
+- `app`: 主录制程序
+- `mp3_watcher`: 独立监听脚本, 监控 `/app/downloads` 下新生成的 `mp4`, 并输出对应 `mp3` 到 `/app/downloads_mp3`
+
+因此执行 `docker-compose up` 时会一起启动录制程序和 `mp3` 监听服务。请确保:
+
+- `config/config.ini` 中 `视频保存格式ts|mkv|flv|mp4|mp3音频|m4a音频 = mp4`
+- 宿主机目录中存在 `./downloads` 和 `./downloads_mp3`
+- 如果你修改了监听脚本, `mp3_watcher` 会通过 `./tools:/app/tools:ro` 挂载直接使用本地脚本
 
 
 

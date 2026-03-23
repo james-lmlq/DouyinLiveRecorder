@@ -14,3 +14,20 @@ services:
       - ./backup_config:/app/backup_config
       - ./downloads:/app/downloads
     restart: always
+
+  mp3_watcher:
+    image: ihmily/douyin-live-recorder:latest
+    command:
+      - python
+      - /app/tools/watch_mp4_to_mp3.py
+      - --watch-dir
+      - /app/downloads
+      - --mp3-dir
+      - /app/downloads_mp3
+    depends_on:
+      - app
+    volumes:
+      - ./tools:/app/tools:ro
+      - ./downloads:/app/downloads
+      - ./downloads_mp3:/app/downloads_mp3
+    restart: always
