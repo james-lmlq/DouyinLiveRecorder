@@ -516,12 +516,16 @@ docker-compose up
 
 - `app`: 主录制程序
 - `mp3_watcher`: 独立监听脚本, 监控 `/app/downloads` 下新生成的 `mp4`, 并输出对应 `mp3` 到 `/app/downloads_mp3`
+- `disk_cleaner`: 独立磁盘清理脚本, 检查 `/app/downloads` 所在文件系统的剩余空间, 低于 2GB 时自动删除最旧的视频文件
 
-因此执行 `docker-compose up` 时会一起启动录制程序和 `mp3` 监听服务。请确保:
+因此执行 `docker-compose up` 时会一起启动录制程序、`mp3` 监听服务和磁盘清理服务。请确保:
 
 - `config/config.ini` 中 `视频保存格式ts|mkv|flv|mp4|mp3音频|m4a音频 = mp4`
 - 宿主机目录中存在 `./downloads` 和 `./downloads_mp3`
 - 如果你修改了监听脚本, `mp3_watcher` 会通过 `./tools:/app/tools:ro` 挂载直接使用本地脚本
+- `disk_cleaner` 默认每 60 秒检查一次, 当 `/app/downloads` 所在磁盘剩余空间低于 2GB 时, 删除 `downloads` 目录下最旧的一个视频文件
+- 视频文件默认包含: `mp4`、`ts`、`flv`、`mkv`
+- 在 Linux 容器内通常拿不到真正的文件创建时间, 脚本会优先使用 `birthtime`, 否则自动回退到文件修改时间 `mtime`
 
 
 

@@ -31,3 +31,21 @@ services:
       - ./downloads:/app/downloads
       - ./downloads_mp3:/app/downloads_mp3
     restart: always
+
+  disk_cleaner:
+    image: ihmily/douyin-live-recorder:latest
+    command:
+      - python
+      - /app/tools/cleanup_oldest_video.py
+      - --watch-dir
+      - /app/downloads
+      - --min-free-gb
+      - "2"
+      - --poll-interval
+      - "60"
+    depends_on:
+      - app
+    volumes:
+      - ./tools:/app/tools:ro
+      - ./downloads:/app/downloads
+    restart: always
